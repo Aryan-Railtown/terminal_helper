@@ -37,7 +37,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="sage",
         description="Ask sage, your terminal helper. Example: sage how do I find what is using port 3000",
-        epilog="`sage .` explains the current directory. Pipe output in: `cmd 2>&1 | sage explain this error`.",
+        epilog="`sage .` explains the current directory. Pipe output in: `cmd 2>&1 | sage explain this error`."
+        " `sage viz` browses past runs.",
     )
     parser.add_argument("--new", action="store_true", help="forget the recent conversation first")
     parser.add_argument(
@@ -61,7 +62,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def prepare_env(home: Path) -> None:
     """Must run before railtracks is imported: every run is logged to <home>/.railtracks
-    (view with `railtracks viz --beta` from the project folder) instead of a .railtracks folder in the user's cwd.
+    (browse with `sage viz`) instead of a .railtracks folder in the user's cwd.
     Opt out by setting RAILTRACKS_DISABLE_EVENTS=True yourself."""
     os.environ["RAILTRACKS_HOME"] = str(home)
 
@@ -118,7 +119,7 @@ def print_diagnostics(cfg: Config, home: Path) -> None:
     print(f"cwd:      {os.getcwd()}")
     print(f"history:  {len(turns)} recent turn(s) in {cfg.history_path}")
     logging = "off (RAILTRACKS_DISABLE_EVENTS)" if os.environ.get("RAILTRACKS_DISABLE_EVENTS") else "on"
-    print(f"run logs: {home / '.railtracks'} [{logging}]  view: railtracks viz --beta (project folder)")
+    print(f"run logs: {home / '.railtracks'} [{logging}]  view: sage viz")
 
 
 def build_flow(agent, renderer: StreamRenderer):
@@ -145,8 +146,13 @@ def main(argv: list[str] | None = None) -> int:
         except AttributeError:
             pass
 
-    args = parse_args(sys.argv[1:] if argv is None else argv)
+    argv = sys.argv[1:] if argv is None else argv
     home = sage_home()
+    if argv[:1] == ["viz"]:
+        from sage import viz
+
+        return viz.main(argv[1:], home)
+    args = parse_args(argv)
     if args.debug:
         os.environ["SAGE_DEBUG"] = "1"
     debug = bool(os.environ.get("SAGE_DEBUG"))

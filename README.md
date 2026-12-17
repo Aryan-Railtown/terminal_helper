@@ -11,7 +11,7 @@ So `sage why did that fail?` isn't answered from generic knowledge. sage looks a
 | **Context engine** | Detects your shell and current folder, reads piped output, and has read-only tools for files, `which`, command help, git status/log/diff, and your recent shell history (with secrets redacted). It gathers facts instead of guessing. | `shell.py`, `tools.py`, `cli.py` |
 | **Agent** | A Railtracks `agent_node` that decides which context to pull, then answers concisely, streamed live as markdown. Short follow-ups reuse recent turns. | `agent.py`, `render.py`, `history.py` |
 | **Gated actions** | The one tool that changes things, `run_command`, sits behind a Railtracks `pre_verifier` (`user_approval`). You see the exact command and approve with y/N; destructive commands are refused outright. | `verifiers.py` |
-| **Observability** | Every run, including each tool call and each approve or decline, is logged locally and browsable in the Railtracks visualizer. | `~/.sage/.railtracks` |
+| **Observability** | Every run, including each tool call and each approve or decline, is logged locally and browsable with `sage viz`. | `viz.py`, `~/.sage/.railtracks` |
 | **Bring your own model** | Gemini (free tier) by default; OpenAI, Claude or a local Ollama model with a one-line config change. | `config.py` |
 
 Built with [Railtracks](https://docs.railtracks.org) **1.9.0** (`railtracks==1.9.0`). Runs locally on a laptop; the only thing you need is a model API key, and Gemini's free tier works.
@@ -80,6 +80,7 @@ sage .                                       # what is this folder / how do I ru
 | `sage --tools` | Lists the tools sage can use, and which ones ask first. |
 | `sage --plain ...` | Prints raw text instead of live-rendered markdown (automatic when output is piped). |
 | `sage --new` | Forgets the recent conversation. |
+| `sage viz` | Opens the run-log visualizer at http://localhost:3031. `--update` fetches the latest UI first; `--stable` uses the stable UI on port 3030. |
 
 sage knows which shell you're in (PowerShell 7, Windows PowerShell, cmd and Git Bash on Windows; zsh, bash, fish and pwsh on macOS/Linux) and your current directory, and answers in that shell's syntax. On macOS it knows the BSD tool flavours (`lsof -i :PORT`, `sed -i ''`, `pbcopy`, `brew`).
 
@@ -137,7 +138,7 @@ Keys are read from `~/.sage/.env` or your environment: `GEMINI_API_KEY`, `ANTHRO
 
 - **Read-only tools run freely:** environment info, directory listing, reading text files, `which`, command help, git status/log/diff stats, and your recent shell commands.
 - **Shell history is sent to the model** when sage uses `recent_commands` (PowerShell's PSReadLine history, `~/.zsh_history`, `~/.bash_history` or fish's history). Obvious secrets (`*_KEY=`, `token:`, `sk-…`) are redacted, but don't count on that for everything.
-- **Running a command always asks first.** `run_command` is gated by a Railtracks [`pre_verifier`](https://docs.railtracks.org/documentation/agent_design/middleware/verifiers/overview/) named `user_approval`. sage shows the exact command and why, then waits for `y`; anything else declines, and with no interactive console it always declines. On a decline the command never runs, and the model is told why so it gives the command as advice instead. Every approve or decline is recorded in the run logs, so you can see it in `railtracks viz`.
+- **Running a command always asks first.** `run_command` is gated by a Railtracks [`pre_verifier`](https://docs.railtracks.org/documentation/agent_design/middleware/verifiers/overview/) named `user_approval`. sage shows the exact command and why, then waits for `y`; anything else declines, and with no interactive console it always declines. On a decline the command never runs, and the model is told why so it gives the command as advice instead. Every approve or decline is recorded in the run logs, so you can see it in `sage viz`.
 - **A small denylist** (format, diskpart, `reg delete`, shutdown, `rm -rf /`, …) is refused even if you say yes.
 
 ## Usage notes
@@ -148,19 +149,14 @@ Keys are read from `~/.sage/.env` or your environment: `GEMINI_API_KEY`, `ANTHRO
 
 ## Viewing runs (Railtracks visualizer)
 
-Every sage run is logged by Railtracks to `~/.sage/.railtracks`, no matter which terminal or folder you ran it from. That's about 80 KB per question. The logs hold your questions and tool output, and they never leave your machine. To browse them, run this from the project folder:
+Every sage run is logged by Railtracks to `~/.sage/.railtracks`, no matter which terminal or folder you ran it from. That's about 80 KB per question. The logs hold your questions and tool output, and they never leave your machine. To browse them, from any folder:
 
 ```powershell
-uv run railtracks viz --beta      # then open http://localhost:3031
+sage viz              # then open http://localhost:3031; Ctrl+C stops it
+sage viz --update     # download the latest visualizer UI first
 ```
 
-This works because the installer (`install.ps1` or `install.sh`) adds one line to the project's gitignored `.env`, pointing the visualizer at sage's logs instead of the project folder:
-
-```
-RAILTRACKS_HOME=/full/path/to/your/home/.sage
-```
-
-If you installed manually, add that line yourself. To turn logging off, set `RAILTRACKS_DISABLE_EVENTS=True`.
+`sage viz` runs the Railtracks visualizer with `RAILTRACKS_HOME` pointed at `~/.sage`, so it always shows sage's logs whatever folder you're in. To turn logging off, set `RAILTRACKS_DISABLE_EVENTS=True`.
 
 ## Development
 

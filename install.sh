@@ -36,14 +36,6 @@ mkdir -p "$sage_home"
 [ -f "$sage_home/.env" ] || cp "$repo/.env.example" "$sage_home/.env"
 [ -f "$sage_home/config.toml" ] || cp "$repo/config.example.toml" "$sage_home/config.toml"
 
-# Point `railtracks viz --beta` (run from this folder) at sage's run logs. railtracks reads
-# the .env in the folder it starts from; this repo .env is gitignored and holds no keys.
-repo_env="$repo/.env"
-if ! { [ -f "$repo_env" ] && grep -Eq '^[[:space:]]*RAILTRACKS_HOME[[:space:]]*=' "$repo_env"; }; then
-  if [ -s "$repo_env" ] && [ -n "$(tail -c 1 "$repo_env")" ]; then echo >> "$repo_env"; fi
-  echo "RAILTRACKS_HOME=$sage_home" >> "$repo_env"
-fi
-
 echo
 green "sage is installed."
 echo "Next steps:"
@@ -55,4 +47,4 @@ fi
 echo "     (Gemini has a free tier: https://aistudio.google.com/apikey)"
 echo "  2. Open a NEW terminal, then check setup:   sage --debug"
 echo "  3. Ask something:      sage how do I find what is using port 3000"
-echo "  4. View past runs:     uv run railtracks viz --beta   (from this folder, then open http://localhost:3031)"
+echo "  4. View past runs:     sage viz   (then open http://localhost:3031)"

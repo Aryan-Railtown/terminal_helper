@@ -3,7 +3,7 @@
 `run_command` is wrapped in a `user_approval` pre_verifier: the user sees the command and
 answers y/N before the tool body runs. A decline raises VerifierRejectedError, which the
 agent receives as the tool result (so it falls back to giving advice), and every decision is
-recorded in the run logs as `middleware.verifier.pre.*` events (visible in `railtracks viz`).
+recorded in the run logs as `middleware.verifier.pre.*` events (visible in `sage viz`).
 """
 
 from __future__ import annotations
