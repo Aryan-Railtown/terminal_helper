@@ -24,7 +24,8 @@ def home(monkeypatch, tmp_path):
     [
         ("sonnet", ("anthropic", "claude-sonnet-5-5")),
         ("opus", ("anthropic", "claude-opus-5-5")),
-        ("haiku", ("anthropic", "claude-haiku-4-5-20251001")),
+        ("haiku", ("anthropic", "claude-haiku-5-5")),
+        ("luna", ("openai", "gpt-6-luna")),
         ("flash-lite", ("gemini", config.DEFAULT_MODEL)),
         ("SONNET", ("anthropic", "claude-sonnet-5-5")),
         ("claude-opus-5-5", ("anthropic", "claude-opus-5-5")),
@@ -53,6 +54,52 @@ def test_model_flag_alone_shows_resolution(home, capsys):
     assert cli.main(["--model", "sonnet"]) == 0
     out = capsys.readouterr().out
     assert "anthropic/claude-sonnet-5-5" in out and "ANTHROPIC_API_KEY" in out
+
+
+def test_user_alias_adds_and_overrides(tmp_path):
+    (tmp_path / "config.toml").write_text(
+        'model = "fast"\n[aliases]\nfast = "openai:gpt-6-luna"\nsonnet = "claude-sonnet-9"\n'
+    )
+    cfg = config.load_config(tmp_path)
+    assert (cfg.provider, cfg.model) == ("openai", "gpt-6-luna")
+    assert cfg.resolve("sonnet") == ("anthropic", "claude-sonnet-9")
+    assert cfg.resolve("opus") == ("anthropic", "claude-opus-5-5")
+
+
+def test_user_aliases_do_not_leak_into_builtins(tmp_path):
+    (tmp_path / "config.toml").write_text('[aliases]\nopus = "anthropic:other"\n')
+    config.load_config(tmp_path)
+    assert config.resolve_model("opus", "gemini") == ("anthropic", "claude-opus-5-5")
+
+
+@pytest.mark.parametrize("value", ['""', "3", '"mystery-model"'])
+def test_bad_user_alias_is_a_config_error(tmp_path, value):
+    (tmp_path / "config.toml").write_text(f"[aliases]\nx = {value}\n")
+    with pytest.raises(config.ConfigError, match="Alias 'x'"):
+        config.load_config(tmp_path)
+
+
+def test_models_flag_lists_builtin_and_user_aliases(home, capsys):
+    (home / "config.toml").write_text('[aliases]\nfast = "openai:gpt-6-luna"\n')
+    assert cli.main(["--models"]) == 0
+    out = capsys.readouterr().out
+    assert "fast" in out and "from config.toml" in out
+    assert f"gemini/{config.DEFAULT_MODEL}" in out and "<- current" in out
+
+
+def test_example_config_and_readme_aliases_exist():
+    """The docs name aliases; each one must be real."""
+    import re
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    example = (root / "config.example.toml").read_text(encoding="utf-8")
+    tomllib.loads(example)
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"--model (\w[\w-]*)", example + readme))
+    assert named, "expected the docs to show --model examples"
+    assert named <= set(config.BUILTIN_ALIASES), named - set(config.BUILTIN_ALIASES)
 
 
 # --tools -------------------------------------------------------------------

@@ -13,13 +13,13 @@ from pathlib import Path
 from sage import __version__, history, tools
 from sage.agent import build_agent, compose_prompt
 from sage.config import (
+    KEY_ENV,
     Config,
     ConfigError,
     api_key_var,
     check_api_key,
     load_config,
     load_env,
-    resolve_model,
     sage_home,
 )
 from sage.render import StreamRenderer, make_renderer
@@ -41,12 +41,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument("--new", action="store_true", help="forget the recent conversation first")
     parser.add_argument(
-        "--model", help="model for this call: alias (sonnet, opus, haiku, flash-lite), id, or provider:id"
+        "--model", help="model for this call: an alias (see --models), a model id, or provider:id"
     )
     parser.add_argument(
         "--debug", action="store_true", help="show tool calls and tracebacks; alone, print diagnostics"
     )
     parser.add_argument("--tools", action="store_true", help="list the tools sage can use and exit")
+    parser.add_argument("--models", action="store_true", help="list model aliases and exit")
     parser.add_argument("--plain", action="store_true", help="print raw text instead of rendered markdown")
     parser.add_argument("--version", action="version", version=f"sage {__version__}")
     parser.add_argument("question", nargs=argparse.REMAINDER, help="your question (quotes optional)")
@@ -80,6 +81,17 @@ def read_piped_input(stream=None, limit: int = MAX_PIPED_CHARS) -> str:
     if len(data) > limit:
         data = f"[... earlier output truncated ({len(data) - limit} chars)]\n" + data[-limit:]
     return data
+
+
+def print_models(cfg: Config) -> None:
+    print("Model aliases (use with --model, or model = ... in config.toml):")
+    for name, alias in sorted(cfg.aliases.items(), key=lambda kv: (kv[1].provider, kv[0])):
+        var = KEY_ENV.get(alias.provider)
+        key = "" if var is None or os.environ.get(var) else f"  [{var} not set]"
+        current = "  <- current" if (alias.provider, alias.model) == (cfg.provider, cfg.model) else ""
+        note = f"  ({alias.note})" if alias.note else ""
+        print(f"  {name:<11} {alias.provider}/{alias.model}{note}{key}{current}")
+    print(f'Add your own under [aliases] in {cfg.home / "config.toml"}, e.g. fast = "openai:gpt-6-luna".')
 
 
 def print_tools() -> None:
@@ -151,11 +163,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cfg = load_config(home)
         if args.model:
-            cfg.provider, cfg.model = resolve_model(args.model, cfg.provider)
+            cfg.provider, cfg.model = cfg.resolve(args.model)
         load_env(home)
     except ConfigError as e:
         print(f"sage: {e}", file=sys.stderr)
         return 2
+
+    if args.models:
+        print_models(cfg)
+        return 0
 
     piped = ""
     if not args.question:

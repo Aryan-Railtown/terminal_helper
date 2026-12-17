@@ -1,19 +1,19 @@
 # sage config. Copy to ~/.sage/config.toml (the installer does it for you).
 # Exactly one provider block should be active (uncommented). Keys go in ~/.sage/.env.
-# To try another model for one call without editing this file:
-#   sage --model sonnet ...   (aliases: sonnet, opus, haiku, fable, flash-lite; or any model id)
+# `model` takes an alias or a full model id. Run `sage --models` to see every alias.
+# To try another model for one call without editing this file: sage --model sonnet ...
 
 # --- Gemini (default: lightweight, has a free tier) ------------------------
 provider = "gemini"
-model = "gemini-3.1-flash-lite"      # or "gemini-3.5-flash-lite"
+model = "flash-lite"
 
 # --- OpenAI ------------------------------------------------------------------
 # provider = "openai"
-# model = "gpt-6-luna"               # lightweight; "gpt-6.1-sol" or "gpt-6-astra" for harder questions
+# model = "luna"                     # cheapest; "sol" or "astra" for harder questions
 
 # --- Claude (Anthropic) ------------------------------------------------------
 # provider = "anthropic"
-# model = "claude-haiku-4-5-20251001"  # lightweight; "claude-sonnet-5-5" or "claude-opus-5-5" for harder questions
+# model = "haiku"                    # cheapest; "sonnet" or "opus" for harder questions
 
 # --- Local / OpenAI-compatible server (e.g. Ollama), no key needed -----------
 # provider = "openai_compatible"
@@ -23,3 +23,9 @@ model = "gemini-3.1-flash-lite"      # or "gemini-3.5-flash-lite"
 # --- Shared settings ---------------------------------------------------------
 # history_turns = 6                  # follow-up context kept between calls
 # history_ttl_minutes = 30           # older turns are forgotten
+
+# --- Your own aliases (must stay at the end of the file) ---------------------
+# Add a name, or point a built-in one at a newer model, without waiting for a sage update.
+# [aliases]
+# fast = "openai:gpt-6-luna"
+# smart = "anthropic:claude-opus-5-5"

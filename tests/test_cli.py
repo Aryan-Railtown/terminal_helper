@@ -46,9 +46,9 @@ def test_missing_key_is_config_error(monkeypatch, tmp_path, capsys):
 def test_load_config_defaults_and_override(tmp_path):
     cfg = config.load_config(tmp_path)
     assert cfg.provider == config.DEFAULT_PROVIDER and cfg.model == config.DEFAULT_MODEL
-    (tmp_path / "config.toml").write_text('provider = "anthropic"\nmodel = "claude-haiku-4-5"\n')
+    (tmp_path / "config.toml").write_text('provider = "anthropic"\nmodel = "claude-haiku-5-5"\n')
     cfg = config.load_config(tmp_path)
-    assert cfg.provider == "anthropic" and cfg.model == "claude-haiku-4-5"
+    assert cfg.provider == "anthropic" and cfg.model == "claude-haiku-5-5"
 
 
 def test_unknown_provider_rejected(tmp_path):

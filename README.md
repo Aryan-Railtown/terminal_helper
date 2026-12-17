@@ -72,7 +72,8 @@ sage .                                       # what is this folder / how do I ru
 | `sage <question>` | Ask anything; quotes optional. |
 | `sage .` | Overview of the current directory: project type, key files, how to build/run/test. |
 | `... \| sage [question]` | Explains piped output. With no question it defaults to "explain this / fix the error". |
-| `sage --model sonnet ...` | Use another model for one call. Aliases: `sonnet`, `opus`, `haiku`, `fable`, `flash-lite`. Also accepts any id (`claude-…`, `gemini-…`, `gpt-…`) or `provider:id`. |
+| `sage --model sonnet ...` | Use another model for one call: an alias, any id (`claude-…`, `gemini-…`, `gpt-…`), or `provider:id`. |
+| `sage --models` | Lists every model alias, what it points to, and whether its key is set. |
 | `sage --model sonnet` | With no question, shows what the alias resolves to and whether its key is set. |
 | `sage --debug ...` | Logs each tool call to stderr and prints tracebacks. |
 | `sage --debug` | With no question, prints diagnostics: config, model, key status, shell, history. |
@@ -110,11 +111,27 @@ With plain pip (Python 3.11+): `pip install .` installs the same `sage` command.
 Edit `~/.sage/config.toml`; it has ready-made blocks for Gemini, OpenAI, Claude and local Ollama. Uncomment one:
 
 ```toml
-provider = "gemini"          # gemini | anthropic | openai | openai_compatible
-model = "gemini-3.1-flash-lite"
+provider = "openai"          # gemini | anthropic | openai | openai_compatible
+model = "luna"               # an alias or a full model id
 ```
 
-Keys are read from `~/.sage/.env` or your environment: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`. To try a model once, run `sage --model <id> ...`.
+`model` takes a short alias or a full model id. `sage --models` lists the aliases:
+
+| Provider | Aliases (cheapest first) |
+|---|---|
+| Gemini | `flash-lite` (default, free tier) |
+| OpenAI | `luna`, `sol`, `astra` |
+| Claude | `haiku`, `sonnet`, `opus`, `fable` |
+
+Aliases are defined in one place, [`src/sage/models.py`](src/sage/models.py). When a provider ships a new model you don't need a new sage release: add or repoint an alias under `[aliases]` at the end of your `config.toml`:
+
+```toml
+[aliases]
+fast = "openai:gpt-6-luna"
+sonnet = "anthropic:claude-opus-5-5"  # repoints a built-in alias
+```
+
+Keys are read from `~/.sage/.env` or your environment: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`. To try a model once, run `sage --model <alias or id> ...`.
 
 ## Safety model
 

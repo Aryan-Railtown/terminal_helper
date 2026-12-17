@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_PROVIDER = "gemini"
-# Lightweight model with free-tier API access. Swap via config.toml or `sage --model`.
-DEFAULT_MODEL = "gemini-3.1-flash-lite"
+from sage.models import BUILTIN_ALIASES, DEFAULT, Alias
+
+DEFAULT_PROVIDER = DEFAULT.provider
+DEFAULT_MODEL = DEFAULT.model
 
 # Provider -> env var holding its API key (None: no key required, e.g. a local server).
 KEY_ENV = {
@@ -19,26 +20,17 @@ KEY_ENV = {
     "openai_compatible": None,
 }
 
-
-# Short names for `--model` / config.toml `model = ...`.
-MODEL_ALIASES = {
-    "flash-lite": ("gemini", DEFAULT_MODEL),
-    "gemini": ("gemini", DEFAULT_MODEL),
-    "sonnet": ("anthropic", "claude-sonnet-5-5"),
-    "opus": ("anthropic", "claude-opus-5-5"),
-    "haiku": ("anthropic", "claude-haiku-4-5-20251001"),
-    "fable": ("anthropic", "claude-fable-5-1"),
-}
-
 # Model id prefix -> provider, for bare ids like "claude-opus-5-5".
 _PREFIX_PROVIDER = (("claude-", "anthropic"), ("gemini-", "gemini"), ("gpt-", "openai"))
 
 
-def resolve_model(spec: str, current_provider: str) -> tuple[str, str]:
+def resolve_model(
+    spec: str, current_provider: str, aliases: dict[str, Alias] | None = None
+) -> tuple[str, str]:
     """Turn an alias, `provider:model`, or bare model id into (provider, model)."""
-    alias = MODEL_ALIASES.get(spec.strip().lower())
+    alias = (BUILTIN_ALIASES if aliases is None else aliases).get(spec.strip().lower())
     if alias:
-        return alias
+        return alias.provider, alias.model
     provider, sep, model = spec.partition(":")
     if sep and provider in KEY_ENV:
         return provider, model
@@ -61,6 +53,10 @@ class Config:
     api_key_env: str | None = None
     history_turns: int = 6
     history_ttl_minutes: int = 30
+    aliases: dict[str, Alias] = field(default_factory=lambda: dict(BUILTIN_ALIASES))
+
+    def resolve(self, spec: str) -> tuple[str, str]:
+        return resolve_model(spec, self.provider, self.aliases)
 
     @property
     def history_path(self) -> Path:
@@ -82,10 +78,11 @@ def load_config(home: Path | None = None) -> Config:
             raise ConfigError(f"Could not parse {path}: {e}") from e
     known = {"provider", "model", "api_base", "api_key_env", "history_turns", "history_ttl_minutes"}
     cfg = Config(home=home, **{k: v for k, v in data.items() if k in known})
+    cfg.aliases.update(_user_aliases(data.get("aliases", {}), path))
     # An explicit `provider =` wins over model-id prefix guessing (e.g. a gemini-* id behind
     # an openai_compatible proxy); aliases and provider:model still switch it.
-    if "provider" not in data or cfg.model.lower() in MODEL_ALIASES or ":" in cfg.model:
-        cfg.provider, cfg.model = resolve_model(cfg.model, cfg.provider)
+    if "provider" not in data or cfg.model.lower() in cfg.aliases or ":" in cfg.model:
+        cfg.provider, cfg.model = cfg.resolve(cfg.model)
     if cfg.provider not in KEY_ENV:
         raise ConfigError(
             f"Unknown provider {cfg.provider!r} in {path}. Choose one of: {', '.join(KEY_ENV)}."
@@ -93,6 +90,25 @@ def load_config(home: Path | None = None) -> Config:
     if cfg.provider == "openai_compatible" and not cfg.api_base:
         raise ConfigError(f"provider 'openai_compatible' needs api_base set in {path}.")
     return cfg
+
+
+def _user_aliases(table: object, path: Path) -> dict[str, Alias]:
+    """Parse `[aliases]` entries like `fast = "openai:gpt-6-luna"` or `fast = "gpt-6-luna"`."""
+    if not isinstance(table, dict):
+        raise ConfigError(f'[aliases] in {path} must be a table of name = "provider:model" entries.')
+    out = {}
+    for name, spec in table.items():
+        if not isinstance(spec, str) or not spec.strip():
+            raise ConfigError(
+                f'Alias {name!r} in {path} must be a model id string, e.g. "openai:gpt-6-luna".'
+            )
+        provider, model = resolve_model(spec.strip(), "", aliases={})
+        if provider not in KEY_ENV:
+            raise ConfigError(
+                f"Alias {name!r} in {path}: can't tell the provider of {spec!r}. Write it as provider:model."
+            )
+        out[name.strip().lower()] = Alias(provider, model, "from config.toml")
+    return out
 
 
 def load_env(home: Path) -> None:
