@@ -54,9 +54,31 @@ def test_port_8080(sage):
     assert has_any(out, "Get-NetTCPConnection", "netstat", "OwningProcess")
 
 
-def test_git_diverged(sage):
+def _diverged_repo(root):
+    """A clone whose branch and its upstream each have a commit the other lacks."""
+
+    def git(cwd, *args):
+        subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+
+    git(root, "init", "-q", "--bare", "-b", "main", "origin.git")
+    for name in ("other", "work"):
+        git(root, "clone", "-q", "origin.git", name)
+        git(root / name, "config", "user.email", "t@example.com")
+        git(root / name, "config", "user.name", "t")
+    git(root / "other", "commit", "-q", "--allow-empty", "-m", "base")
+    git(root / "other", "push", "-q", "origin", "HEAD:main")
+    git(root / "work", "pull", "-q", "origin", "main")
+    git(root / "other", "commit", "-q", "--allow-empty", "-m", "theirs")
+    git(root / "other", "push", "-q", "origin", "HEAD:main")
+    git(root / "work", "commit", "-q", "--allow-empty", "-m", "mine")
+    git(root / "work", "fetch", "-q")
+    return root / "work"
+
+
+def test_git_diverged(sage, tmp_path, monkeypatch):
+    monkeypatch.chdir(_diverged_repo(tmp_path))
     out = sage("why is git telling me my branch has diverged?")
-    assert has_any(out, "rebase", "merge", "pull")
+    assert has_any(out, "ahead", "behind", "each have")  # read the real repo state
     assert has_any(out, "commit")
 
 
