@@ -17,7 +17,9 @@ from railtracks.prebuilt.middleware import pre_verifier
 from sage import tools
 
 APPROVED = "Approved by the user."
-REFUSED = "Refused: this command is on sage's denylist of destructive commands. Do not run it; explain instead."
+REFUSED = (
+    "Refused: this command is on sage's denylist of destructive commands. Do not run it; explain instead."
+)
 
 
 def approve_command(command: str, reason: str) -> Verdict:

@@ -40,8 +40,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         epilog="`sage .` explains the current directory. Pipe output in: `cmd 2>&1 | sage explain this error`.",
     )
     parser.add_argument("--new", action="store_true", help="forget the recent conversation first")
-    parser.add_argument("--model", help="model for this call: alias (sonnet, opus, haiku, flash-lite), id, or provider:id")
-    parser.add_argument("--debug", action="store_true", help="show tool calls and tracebacks; alone, print diagnostics")
+    parser.add_argument(
+        "--model", help="model for this call: alias (sonnet, opus, haiku, flash-lite), id, or provider:id"
+    )
+    parser.add_argument(
+        "--debug", action="store_true", help="show tool calls and tracebacks; alone, print diagnostics"
+    )
     parser.add_argument("--tools", action="store_true", help="list the tools sage can use and exit")
     parser.add_argument("--plain", action="store_true", help="print raw text instead of rendered markdown")
     parser.add_argument("--version", action="version", version=f"sage {__version__}")
@@ -196,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
         renderer.pause()
         print("\nsage: interrupted.", file=sys.stderr)
         return 130
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- last-resort handler for provider errors
         renderer.pause()
         if debug:
             traceback.print_exc()

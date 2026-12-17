@@ -82,7 +82,7 @@ def _console_reader():
     except (AttributeError, ValueError):
         pass
     try:
-        console = open("CONIN$" if sys.platform == "win32" else "/dev/tty", encoding="utf-8")
+        console = open("CONIN$" if sys.platform == "win32" else "/dev/tty", encoding="utf-8")  # noqa: SIM115 -- stays open for the y/N read
     except OSError:
         return None
     return console.readline
@@ -115,9 +115,7 @@ def confirm(command: str, reason: str) -> bool:
 
 
 _SECRET_RES = [
-    re.compile(
-        r"(?i)((?:api[_-]?key|token|secret|password|passwd|pwd)\w*['\"]?\s*[:=]\s*)(['\"]?)[^\s'\"]+"
-    ),
+    re.compile(r"(?i)((?:api[_-]?key|token|secret|password|passwd|pwd)\w*['\"]?\s*[:=]\s*)(['\"]?)[^\s'\"]+"),
     re.compile(r"\b(sk-[\w-]{8,}|AIza[\w-]{20,}|gh[pousr]_\w{20,}|xox[bpas]-[\w-]+)"),
 ]
 
@@ -156,7 +154,7 @@ def parse_history(shell: str, text: str) -> list[str]:
     """Turn a shell history file's text into a list of commands, oldest first."""
     if shell == "fish":
         # fish_history is YAML-ish: "- cmd: <command>" followed by indented metadata.
-        return [ln[len("- cmd: "):].strip() for ln in text.splitlines() if ln.startswith("- cmd: ")]
+        return [ln[len("- cmd: ") :].strip() for ln in text.splitlines() if ln.startswith("- cmd: ")]
     commands: list[str] = []
     pending = ""
     for raw in text.splitlines():
@@ -305,7 +303,9 @@ def recent_commands(count: int = 10) -> str:
     """
     f = history_file()
     if f is None:
-        return f"No shell history is available for {CURRENT_SHELL}. Ask the user to paste the command or error."
+        return (
+            f"No shell history is available for {CURRENT_SHELL}. Ask the user to paste the command or error."
+        )
     try:
         with f.open("rb") as fh:
             fh.seek(0, os.SEEK_END)
@@ -336,6 +336,7 @@ def git_overview(path: str = ".") -> str:
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             ["git", "-C", str(p), *args],
+            check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",

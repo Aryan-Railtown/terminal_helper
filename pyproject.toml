@@ -25,6 +25,7 @@ packages = ["src/sage"]
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "ruff>=0.17",
     "railtracks[visual]==1.5.6",  # `railtracks viz --beta` (run logs visualizer)
 ]
 
@@ -33,3 +34,11 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-m 'not live'"
 markers = ["live: calls a real LLM; run with `pytest -m live` (needs an API key)"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+extend-select = ["I"]

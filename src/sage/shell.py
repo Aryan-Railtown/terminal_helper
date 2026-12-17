@@ -42,17 +42,18 @@ DEFAULT_SHELL = "powershell" if sys.platform == "win32" else ("zsh" if sys.platf
 def shell_for_process(name: str) -> str | None:
     """Map a process name like 'pwsh.exe', '-zsh' or 'ZSH' to a shell id (None if not a shell)."""
     name = name.strip().lower().lstrip("-")
-    if name.endswith(".exe"):
-        name = name[:-4]
+    name = name.removesuffix(".exe")
     return _PROCESS_SHELLS.get(name)
 
 
 def _parent_process_names() -> list[str]:
     try:
         import psutil
-
+    except ImportError:
+        return []
+    try:
         return [p.name() for p in psutil.Process().parents()]
-    except Exception:
+    except psutil.Error:
         return []
 
 
@@ -87,6 +88,7 @@ def run_in_shell(command: str, shell: str, timeout: int = 60) -> str:
     try:
         proc = subprocess.run(
             shell_argv(shell, command),
+            check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",

@@ -48,7 +48,10 @@ def test_fallback_shell_per_platform(monkeypatch, platform, shell_env, expected)
     assert shell.detect_shell(["python3", "launchd"]) == expected
 
 
-@pytest.mark.parametrize("name, expected", [("-zsh", "zsh"), ("ZSH", "zsh"), ("bash.exe", "bash"), ("pwsh.exe", "pwsh"), ("Finder", None)])
+@pytest.mark.parametrize(
+    "name, expected",
+    [("-zsh", "zsh"), ("ZSH", "zsh"), ("bash.exe", "bash"), ("pwsh.exe", "pwsh"), ("Finder", None)],
+)
 def test_normalise(name, expected):
     assert shell.shell_for_process(name) == expected
 

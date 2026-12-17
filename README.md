@@ -151,6 +151,7 @@ If you installed manually, add that line yourself. To turn logging off, set `RAI
 uv sync
 uv run pytest                 # offline unit tests
 uv run pytest -m live         # real-model checks; needs a key. Pick the model with SAGE_LIVE_MODEL=sonnet
+uv run ruff check . ; uv run ruff format .   # lint and format (CI checks both)
 ```
 
 ## License

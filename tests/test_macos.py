@@ -96,19 +96,31 @@ def test_command_help_falls_back_to_man(monkeypatch):
 
 def test_command_help_keeps_good_help(monkeypatch):
     monkeypatch.setattr(tools, "CURRENT_SHELL", "zsh")
-    monkeypatch.setattr(tools, "run_in_shell", lambda cmd, shell, timeout=60: "exit code: 0\nusage: git [--version]")
+    monkeypatch.setattr(
+        tools, "run_in_shell", lambda cmd, shell, timeout=60: "exit code: 0\nusage: git [--version]"
+    )
     assert "usage: git" in tools.command_help("git")
 
 
 @pytest.mark.parametrize(
     "command",
-    ["diskutil eraseDisk APFS Blank disk2", "diskutil zeroDisk disk2", "sudo rm -rf /", "rm -rf ~", "rm -rf ~/", "rm -rf $HOME", "csrutil disable"],
+    [
+        "diskutil eraseDisk APFS Blank disk2",
+        "diskutil zeroDisk disk2",
+        "sudo rm -rf /",
+        "rm -rf ~",
+        "rm -rf ~/",
+        "rm -rf $HOME",
+        "csrutil disable",
+    ],
 )
 def test_mac_denylist(command):
     assert tools.is_denied(command)
 
 
-@pytest.mark.parametrize("command", ["diskutil list", "rm -rf ./build", "rm -rf ~/proj/node_modules", "lsof -i :8080"])
+@pytest.mark.parametrize(
+    "command", ["diskutil list", "rm -rf ./build", "rm -rf ~/proj/node_modules", "lsof -i :8080"]
+)
 def test_mac_safe_commands(command):
     assert not tools.is_denied(command)
 
@@ -124,5 +136,5 @@ def test_system_message_on_macos(monkeypatch):
 def test_system_message_on_windows(monkeypatch):
     monkeypatch.setattr(agent.platform, "system", lambda: "Windows")
     monkeypatch.setattr(agent.platform, "release", lambda: "11")
-    msg = agent.build_system_message("bash", "C:\proj")
+    msg = agent.build_system_message("bash", r"C:\proj")
     assert "Windows 11" in msg and "Git Bash" in msg and "macOS" not in msg

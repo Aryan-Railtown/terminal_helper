@@ -176,5 +176,5 @@ def test_git_overview_not_a_repo(tmp_path):
 
 @pytest.mark.parametrize("line, expected", [("y\n", True), ("yes\n", True), ("\n", False), ("n\n", False)])
 def test_confirm_reads_console(monkeypatch, line, expected):
-    monkeypatch.setattr(tools, "_console_reader", lambda: (lambda: line))
+    monkeypatch.setattr(tools, "_console_reader", lambda: lambda: line)
     assert tools.confirm("echo hi", "test") is expected

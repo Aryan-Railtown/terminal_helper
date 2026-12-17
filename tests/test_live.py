@@ -5,7 +5,6 @@ Opt-in: `uv run pytest -m live`. Skipped unless the provider's API key is set
 Assertions are loose keyword checks: models phrase things differently.
 """
 
-import io
 import os
 import subprocess
 

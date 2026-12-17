@@ -69,7 +69,7 @@ def test_afeed_smooths_but_keeps_exact_text():
 def test_afeed_plain_mode_is_unpaced():
     import asyncio
 
-    r, buf = make(markdown=False)
+    r, _buf = make(markdown=False)
     asyncio.run(r.afeed("hello world " * 20))
     assert r._chunks == ["hello world " * 20]
 

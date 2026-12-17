@@ -1,7 +1,5 @@
 """The user_approval pre_verifier that gates run_command."""
 
-import os
-
 import pytest
 
 from sage import tools, verifiers
