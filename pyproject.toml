@@ -6,7 +6,7 @@ license = "MIT"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "railtracks==1.5.6",
+    "railtracks==1.9.0",
     "psutil>=5.9",
     "rich>=13",
     "python-dotenv>=1.0",
@@ -26,7 +26,7 @@ packages = ["src/sage"]
 dev = [
     "pytest>=8",
     "ruff>=0.17",
-    "railtracks[visual]==1.5.6",  # `railtracks viz --beta` (run logs visualizer)
+    "railtracks[visual]==1.9.0",  # `railtracks viz --beta` (run logs visualizer)
 ]
 
 [tool.pytest.ini_options]

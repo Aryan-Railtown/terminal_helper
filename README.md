@@ -14,7 +14,7 @@ So `sage why did that fail?` isn't answered from generic knowledge. sage looks a
 | **Observability** | Every run, including each tool call and each approve or decline, is logged locally and browsable in the Railtracks visualizer. | `~/.sage/.railtracks` |
 | **Bring your own model** | Gemini (free tier) by default; OpenAI, Claude or a local Ollama model with a one-line config change. | `config.py` |
 
-Built with [Railtracks](https://docs.railtracks.org) **1.5.6** (`railtracks==1.5.6`). Runs locally on a laptop; the only thing you need is a model API key, and Gemini's free tier works.
+Built with [Railtracks](https://docs.railtracks.org) **1.9.0** (`railtracks==1.9.0`). Runs locally on a laptop; the only thing you need is a model API key, and Gemini's free tier works.
 
 ## Quick start (about 2 minutes)
 
